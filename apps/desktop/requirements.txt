@@ -1,0 +1,4 @@
+PySide6>=6.8,<7
+httpx>=0.28,<1
+Authlib>=1.6,<2
+keyring>=25,<27
