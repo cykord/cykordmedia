@@ -7,3 +7,12 @@
 - Enforce least privilege, verified TLS, session/CSRF protections, input validation and audit trails. Keep secrets, private media and real client data out of Git, logs and tests. Verify payment events and deduplicate financial writes. Never store card data.
 - Use typed modular Python, Ruff and pytest with isolated databases and explicit integration doubles. Report actual checks, failures, setup, limitations and next steps. Update status, changelog and affected docs. Record architecture decisions and seek approval for stack changes.
 - No automatic commits, pushes, merges, destructive actions, paid resources, production changes or deployments without authorization. Never bypass a security control to make a check pass.
+
+## Credit-efficient development for all remaining phases
+
+- Use medium reasoning by default. Reserve high reasoning for security-sensitive work.
+- Use project documentation for continuity. After the required project review, inspect only relevant files and sections. Keep updates and tool output concise.
+- Prefer CLI or API operations over browser automation. Batch related changes and CI runs, and avoid frequent polling while jobs are queued.
+- Run focused tests during development and full regression tests at milestone completion. Reuse valid evidence for unchanged work. Repeat checks when changes affect their results.
+- Update documentation at milestones and when decisions or blockers change. Avoid unnecessary reports, screenshots and generated artifacts.
+- Use subagents only when the owner requests them. Preserve all security requirements, acceptance checks and approval gates.

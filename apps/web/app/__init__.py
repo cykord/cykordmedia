@@ -10,6 +10,7 @@ from werkzeug.exceptions import HTTPException
 from .config import database_url
 from .identity import identity
 from .providers import configure
+from .rate_limit import install as install_rate_limits
 
 
 def create_app(env: Mapping[str, str] | None = None) -> Flask:
@@ -35,6 +36,8 @@ def create_app(env: Mapping[str, str] | None = None) -> Flask:
     @app.before_request
     def identify() -> None:
         g.request_id = str(uuid4())
+
+    install_rate_limits(app, settings)
 
     @app.after_request
     def record(response: Response) -> Response:

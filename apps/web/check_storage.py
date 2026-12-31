@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from app.providers import r2_client, r2_signer
 from app.storage import PrivateStorage
+from botocore.client import BaseClient
 from botocore.httpsession import get_cert_path
 
 TTL = 5
@@ -75,12 +76,27 @@ def check(
     )
     if not all(value.strip() for value in args):
         raise ValueError("Missing dedicated test configuration")
-    client = r2_client(*args)
+    exercise(confirmed, r2_client(*args), r2_signer(*args), read, wait)
+
+
+def exercise(
+    confirmed: str,
+    client: BaseClient,
+    sign: Callable[[str, int], str],
+    read: Callable[[str], tuple[int, bytes]] = fetch,
+    wait: Callable[[float], None] = time.sleep,
+) -> None:
     actor, project, version = uuid4(), uuid4(), uuid4()
     storage = PrivateStorage(
         lambda user, item: project if (user, item) == (actor, version) else None,
-        r2_signer(*args),
+        sign,
     )
+    for user, item in ((uuid4(), version), (actor, uuid4())):
+        try:
+            storage.download(user, item, TTL)
+        except PermissionError:
+            continue
+        raise RuntimeError("Unauthorized download grant")
     key = f"projects/{project}/versions/{version}"
     body = secrets.token_bytes(SIZE)
     client.put_object(

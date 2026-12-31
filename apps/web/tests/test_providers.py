@@ -68,3 +68,40 @@ def test_signed_access_tokens(monkeypatch):
 def test_partial_settings_rejected(partial):
     with pytest.raises(ValueError):
         create_app(settings() | partial)
+
+
+def test_signing_key_transition(monkeypatch):
+    """Check published key sets offline, independent of the provider's cache timing."""
+    issuer = "https://issuer.invalid/"
+    verifier = AccessTokens(issuer, "api", issuer + "keys")
+    keys = {
+        kid: rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        for kid in ("old", "new")
+    }
+    published = ["old"]
+
+    def fetch():
+        return {
+            "keys": [
+                jwt.algorithms.RSAAlgorithm.to_jwk(keys[kid].public_key(), as_dict=True)
+                | {"kid": kid}
+                for kid in published
+            ]
+        }
+
+    monkeypatch.setattr(verifier.keys, "fetch_data", fetch)
+    now = int(time())
+    claims = {"iss": issuer, "sub": "demo", "aud": "api", "iat": now, "exp": now + 120}
+    old, new = [
+        jwt.encode(claims, key, algorithm="RS256", headers={"kid": kid})
+        for kid, key in keys.items()
+    ]
+    assert verifier(old) == (issuer, "demo")
+    assert verifier(new) is None
+    published.append("new")
+    verifier.keys.get_jwk_set(refresh=True)
+    assert verifier(old) == verifier(new) == (issuer, "demo")
+    published.remove("old")
+    verifier.keys.get_jwk_set(refresh=True)
+    assert verifier(old) is None
+    assert verifier(new) == (issuer, "demo")

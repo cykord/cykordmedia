@@ -79,6 +79,8 @@ studio-env/bin/python -m pip check
 sh scripts/live_check.sh
 ```
 
+The check script also creates a disposable PostgreSQL 17 container for the six profile grant tests. It uses a random loopback port, a generated password and temporary storage. It stops the container on exit. Running pytest directly without the trial skips these six cases.
+
 Expect all tests to pass and the final client check to print Connected. Without CHECK_LOCAL_DB=1 three web integration tests are skipped. The default local configuration has no login provider or default user. The test login helper is registered only inside pytest. Missing credentials return 401. No real R2 requests occur.
 
 If setup fails, inspect `docker compose ps`, port availability and the selected Docker context. Do not publish rendered Compose config or logs containing secrets. For migration failure, stop writers, inspect the revision with Alembic current in the same environment, and review a forward fix. Development downgrades are disabled. See the [recovery drill and staging rehearsal](RECOVERY.md) for isolated restore checks and staging prerequisites.
@@ -110,3 +112,20 @@ python3 -m venv .venv-audit
 .venv-audit/bin/pip-audit --path .venv-web/lib/python3.13/site-packages
 .venv-audit/bin/pip-audit --path studio-env/lib/python3.13/site-packages
 ```
+
+## API request limits
+
+The Phase 01 Flask app counts requests before authorization by client IP and endpoint in a rolling 60-second window. These starting limits are per worker. Requests admitted to the endpoint count even when authorization later fails. Requests refused at the limit do not extend the window.
+
+| Bucket | Requests |
+|---|---:|
+| Health | 120 |
+| Current profile | 60 |
+| Browser logout | 10 |
+| Unmatched and other API v1 requests | 60 |
+
+HTTP 429 uses the standard JSON error, X-Request-ID, no-store and an integer Retry-After in seconds. Clients should wait that long. Each bucket holds at most 4,096 IP addresses. New addresses wait when all slots are active. The worker releases expired entries on the next request. Restarts reset counts. Clients behind NAT can share a budget. Before scaling to multiple workers or replicas, adopt an approved shared limiter or validated edge control.
+
+The default RATE_LIMIT_SOURCE=peer uses the transport address. Forwarded headers are ignored. Use RATE_LIMIT_SOURCE=digitalocean only after verifying that requests must pass through trusted App Platform ingress and it replaces the [client IP header](https://docs.digitalocean.com/support/where-can-i-find-the-client-ip-address-of-a-request-connecting-to-my-app/). Invalid or missing addresses fall back to the peer. Confirm health probes and different clients retain their own budgets before rollout. Never trust a header from a direct public client.
+
+Run `.venv-web/bin/python -m pytest -q apps/web/tests/test_rate_limit.py` from the root. The tests simulate time and concurrent access without calling hosted services. A local single-worker Gunicorn check can use 61 anonymous profile reads from one loopback client, followed by a health read and another profile read after 61 seconds. Expect 60 denials with 401, then 429, health 200 and finally 401.

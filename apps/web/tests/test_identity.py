@@ -126,3 +126,13 @@ def test_roles_session_and_logout(caplog, monkeypatch):
             {"uid": uid},
         )
     assert client.get(ME).status_code == 401
+
+    # A disabled application identity must lose both paths even before token expiry.
+    client.post("/test-login")
+    assert client.get(ME).json == own
+    assert client.get(ME, headers=headers).json == own
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE identity.users SET active=false WHERE id=:uid"), {"uid": uid})
+    assert client.get(ME).status_code == 401
+    assert client.get(ME, headers=headers).status_code == 401
+    assert bearer not in caplog.text

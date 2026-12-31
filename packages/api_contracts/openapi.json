@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cykord Media API",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -35,10 +35,14 @@
               }
             }
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Limit of 120 requests per client IP in a rolling 60-second window per worker."
       }
     },
     "/api/v1/users/me": {
@@ -88,10 +92,14 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Limit of 60 requests per client IP in a rolling 60-second window per worker."
       }
     },
     "/api/v1/auth/logout": {
@@ -127,10 +135,14 @@
           "403": {
             "$ref": "#/components/responses/Error"
           },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Limit of 10 requests per client IP in a rolling 60-second window per worker."
       }
     }
   },
@@ -150,6 +162,55 @@
         "headers": {
           "X-Request-ID": {
             "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Request limit reached. Retry after the indicated number of seconds.",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Retry-After": {
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
         "content": {

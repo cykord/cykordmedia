@@ -1,8 +1,10 @@
 # ADR 0002 · Identity provider trial
 
-**Local trial approved and installed 2026-12-30.** The owner also approved user-level SSL trust limited to the project certificate on 127.0.0.1. See the [runbook](../runbooks/KEYCLOAK.md). Production provider selection remains open.
+**Local trial approved and installed 2026-12-30.** The owner also approved user-level SSL trust limited to the project certificate on 127.0.0.1. See the [runbook](../runbooks/KEYCLOAK.md). The owner separately approved [staging Keycloak](../runbooks/DIGITALOCEAN_STAGING.md#keycloak-deployment) at $25/month. Production provider selection remains open.
 
-The local realm passed live PKCE, redirect, API audience and profile checks before and after container recreation. The administrator must enroll OTP on first use. The macOS native Keychain passed isolated save, restore and removal checks. Windows, interactive administrator MFA, signing-key rotation and staging remain open.
+The local realm passed live PKCE, redirect, API audience and profile checks before and after container recreation. The administrator must enroll OTP on first use. The macOS native Keychain passed isolated save, restore and removal checks. Staging Keycloak is active with discovery, signing keys and desktop authorization request checks verified. The owner confirmed staging operator MFA, restricted user management and bootstrap disablement. The macOS staging browser exchange passed with local API token validation and ID-token rejection. The [hosted profile check](../../PROJECT_STATUS.md#synthetic-profile-mapping) also passed with the expected access decisions and audit event. The macOS staging desktop restored the hosted profile from Keychain in a new process, then removed the credential and reopened signed out. Browser SSO is separate. Interactive Windows testing, local administrator MFA and signing-key rotation remain open.
+
+The [Phase 01 review](../PHASE_01_REVIEW.md) verified application-level disabled-user denial for existing sessions and bearer tokens. Synthetic signing keys passed after explicit key-set refresh. Live provider rotation and cache timing remain open. The provider decision is unchanged.
 
 ## Recommendation
 
