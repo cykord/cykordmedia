@@ -140,6 +140,22 @@ def test_distinct_servers_under_one_ca(tmp_path, monkeypatch):
         path.write_bytes(root[0].public_bytes(serialization.Encoding.PEM))
     monkeypatch.setattr(drill.dr, "CA", ca)
 
+    # Exchange TLS close_notify in the fixture so EOF is unambiguous across OpenSSL versions.
+    class ProbeSocket(ssl.SSLSocket):
+        def __exit__(self, exc_type, exc, tb):
+            if exc_type is None:
+                self.unwrap()
+            return super().__exit__(exc_type, exc, tb)
+
+    default_context = ssl.create_default_context
+
+    def probe_context(**kwargs):
+        context = default_context(**kwargs)
+        context.sslsocket_class = ProbeSocket
+        return context
+
+    monkeypatch.setattr(ssl, "create_default_context", probe_context)
+
     def serve(sock, name):
         with sock:
             cert, key = issue(name, root)
@@ -160,6 +176,7 @@ def test_distinct_servers_under_one_ca(tmp_path, monkeypatch):
             sock.sendall(b"S")
             with ctx.wrap_socket(sock, server_side=True) as tls:
                 assert tls.recv(1) == b""
+                tls.unwrap()
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = []
