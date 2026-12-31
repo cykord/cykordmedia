@@ -69,3 +69,13 @@ security verify-cert -c .local/keycloak/tls/localhost.pem -p ssl -s 127.0.0.1
 Run the API and check commands above. The automated check submits the synthetic login form over verified HTTPS, exchanges a real code, rejects a missing PKCE challenge and an unrelated redirect, checks anonymous and ID-token denial, and verifies the API profile. It does not automate the system browser, enroll MFA or access the native credential store.
 
 Configuration references include [Keycloak TLS](https://www.keycloak.org/server/enabletls) and [realm import](https://www.keycloak.org/server/importExport).
+
+## Isolated login and key rotation trial
+
+Run `sh scripts/keycloak_trial.sh` from the repository root with Docker running, the web virtual environment installed and the existing Keycloak 26.8.4 and PostgreSQL 17 images available. This uses random loopback ports, temporary credentials, a separate TLS certificate, an in-memory realm and a disposable PostgreSQL cluster. No browser trust change is needed. The script stops its own containers and removes its temporary certificate directory on exit.
+
+The trial obtains real authorization codes with S256 and calls the Flask profile endpoint in process. Expect 403 without a role, 200 with read-self permission and 401 for an ID token. During signing-key rollover the new token can briefly return 401 while the verifier's refresh cooldown is active. The same verifier must accept both keys during overlap, reject the expired token, observe the old key leaving the provider key set and accept a fresh login. The trial uses a short token lifetime. Keep the old verification key published through the lifetime of outstanding valid tokens in a planned rotation. See [Keycloak realm keys](https://www.keycloak.org/docs/latest/server_admin/index.html#_realm_keys).
+
+For immediate offboarding, disable the application's identity first and revoke its application sessions. Disable the matching Keycloak account and end its sessions. Verify denial of existing bearer and browser access as well as new login and refresh. Record the actor, target, time and outcome without tokens. Provider disablement alone leaves offline JWT verification possible until expiry. Re-enabling an application identity too soon can restore access with an old token. Keep it disabled until existing tokens expire and confirm session revocation before restoring access. Use reviewed administrative controls only.
+
+For local administrator MFA evidence, sign in at the master console, complete enrollment and sign out. Start a fresh sign-in and verify a new authenticator code is required and accepted. Record only the outcome. Keep the QR image, enrollment secret and codes private.

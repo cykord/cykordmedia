@@ -3,8 +3,8 @@
 # Photography & Videography Business Platform
 
 **Document type:** Project instructions and engineering standards  
-**Version:** 1.0  
-**Updated:** 2026-11-04  
+**Version:** 1.1\
+**Updated:** 2026-12-31\
 **Status:** Working baseline — validate assumptions before implementation
 
 ## 1. Project mission
@@ -333,3 +333,9 @@ Until decided, implement configurable interfaces and document assumptions rather
 ## 17. Success criteria
 
 The platform succeeds when a prospective client can inquire and book online; studio staff can manage the resulting project from the desktop; the client can review a proposal, sign, and pay securely; local media can be processed and uploaded reliably; the client can proof and download approved work; and business data remains consistent across web, cloud, and desktop interfaces.
+
+## 18. Permanent GitHub branching and deployment standard
+
+Use `main` as the sole production branch and `develop` for integration and staging. Branch `feature/*` from and back into `develop`. Cut `release/*` from tested `develop` and `hotfix/*` from `main`. Promote both through pull requests to `main` and synchronize fixes back through pull requests.
+
+Protect both long-lived branches against direct pushes, force pushes and deletion. Require current pull requests and all three foundation CI jobs. Separate staging and production credentials and approvals. Require explicit owner release approval and separate production deployment approval. Follow [ADR 0003](docs/decisions/0003-branching-and-deployment.md) for version tags, rollback and exceptions during transition. All Git and deployment authorization requirements continue to apply.

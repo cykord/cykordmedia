@@ -156,6 +156,27 @@ def check_runtime(c: Connection) -> None:
     require(permissions == ["users.read_self"], "Unexpected runtime permissions.")
 
 
+def check_keycloak(db: Connection) -> None:
+    require(
+        db.exec_driver_sql("""
+        SELECT count(*)=2 AND bool_and(u.enabled) AND
+        bool_or(u.username='staging-operator' AND EXISTS
+          (SELECT FROM keycloak.credential c WHERE c.user_id=u.id AND c.type='otp'))
+        FROM keycloak.user_entity u JOIN keycloak.realm r ON r.id=u.realm_id
+        WHERE r.name='cykord-staging' AND u.username IN ('studio-demo','staging-operator')
+    """).scalar_one(),
+        "Keycloak users or OTP mismatch.",
+    )
+    require(
+        db.exec_driver_sql("""
+        SELECT count(*)=1 AND NOT bool_or(u.enabled) FROM keycloak.user_entity u
+        JOIN keycloak.realm r ON r.id=u.realm_id
+        WHERE r.name='master' AND u.username='cykord-bootstrap'
+    """).scalar_one(),
+        "Bootstrap state mismatch.",
+    )
+
+
 def verify(host: str, ca: Path, passwords: dict[str, str]) -> None:
     state = json.loads(STATE.read_text())
     rid = UUID(state["id"])
@@ -173,24 +194,7 @@ def verify(host: str, ca: Path, passwords: dict[str, str]) -> None:
         check_runtime(db)
     print("Checking Keycloak state.")
     with connection(host, ca, "keycloak_app", passwords["keycloak_app"], True) as db:
-        require(
-            db.exec_driver_sql("""
-            SELECT count(*)=2 AND bool_and(u.enabled) AND
-            bool_or(u.username='staging-operator' AND EXISTS
-              (SELECT FROM keycloak.credential c WHERE c.user_id=u.id AND c.type='otp'))
-            FROM keycloak.user_entity u JOIN keycloak.realm r ON r.id=u.realm_id
-            WHERE r.name='cykord-staging' AND u.username IN ('studio-demo','staging-operator')
-        """).scalar_one(),
-            "Keycloak users or OTP mismatch.",
-        )
-        require(
-            db.exec_driver_sql("""
-            SELECT count(*)=1 AND NOT bool_or(u.enabled) FROM keycloak.user_entity u
-            JOIN keycloak.realm r ON r.id=u.realm_id
-            WHERE r.name='master' AND u.username='cykord-bootstrap'
-        """).scalar_one(),
-            "Bootstrap state mismatch.",
-        )
+        check_keycloak(db)
     gap = (datetime.fromisoformat(state["end"]) - before).total_seconds()
     require(0 <= gap <= 900, "Marker gap outside target.")
     verified = datetime.now(UTC).isoformat()

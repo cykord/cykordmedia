@@ -1,8 +1,30 @@
 # Changelog
 
-## Unreleased · 2026-12-30
+## Unreleased · 2026-12-31
 
-- Automated six PostgreSQL mapping tests in a temporary cluster and pinned the private staging inventory outside Git. Added a regression test for missing or modified inventory.
+- Prepared the Phase 01 candidate refresh with recovery tests and the updated staging login checks. Retained isolated profile trials and private deployment settings.
+
+- Recorded the Phase 01 candidate gaps before creating develop.
+
+- Adopted main as the sole production branch and develop for staging. Added F13 to Phase 01 for implementation and verification of the permanent GitHub standard.
+
+- Closed both incomplete recovery attempts. Replaced the CA file inequality check with verified server names and distinct server public keys before copy login.
+
+- Retired the expired 1231 launcher. Pinned the 1231b attempt to its own directory and repeated source checks before sign-in.
+
+- Preserved the signed Keycloak session identifier during recovery and added credential-free sign-in diagnostics.
+- Guarded the 1231 marker pair against concurrent launches and stale receipts.
+- Added a single-run managed restore launcher, Docker isolation checks and an interactive PKCE helper. Expanded session verification to cover both recovered accounts and every client.
+
+- Added a read-only managed recovery preflight for the approved staging drill. It checks the database role boundaries and matches the synthetic profile to the Keycloak subject before any markers are written.
+
+- Rehearsed PostgreSQL and Keycloak recovery through an audited Flask profile read with synthetic identities and no external networking. Added target and receipt isolation checks.
+
+- Prepared the [service recovery rehearsal](docs/runbooks/SERVICE_RECOVERY.md) with a cost estimate, isolation gates, timing criteria and cleanup record. No resources were created.
+
+- Verified local administrator MFA with the owner and added an isolated Keycloak trial covering PKCE, role checks, disablement, refresh denial, signing-key overlap, expiry and recovery. Documented the outstanding-token risk.
+
+- Published [Phase 01 candidate 86aa581](https://github.com/cykord/cykordmedia/actions/runs/52877010098) with isolated PostgreSQL mapping tests and private target checks. Web, macOS and Windows CI passed.
 
 - Deployed Flask 501b53a to staging. Verified a 429 on profile request 61, Retry-After, health availability, recovery and authenticated profile access.
 - Verified separate cellular and workstation quotas. On [PR #1](https://github.com/cykord/cykordmedia/pull/1), observed a disabled merge button with a required web failure, removed the test and verified six successful checks and an enabled merge button. The PR remains open.

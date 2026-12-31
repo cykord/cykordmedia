@@ -6,6 +6,7 @@
 - Keep PySide6 Qt Widgets/QSS separate from HTTPX services, SQLite and Qt workers. No slow I/O on the UI thread or direct desktop access to production PostgreSQL. Use OS credential storage. Protect originals and backups. Upload approved exports directly with scoped, expiring authorization.
 - Enforce least privilege, verified TLS, session/CSRF protections, input validation and audit trails. Keep secrets, private media and real client data out of Git, logs and tests. Verify payment events and deduplicate financial writes. Never store card data.
 - Use typed modular Python, Ruff and pytest with isolated databases and explicit integration doubles. Report actual checks, failures, setup, limitations and next steps. Update status, changelog and affected docs. Record architecture decisions and seek approval for stack changes.
+- Follow PROJECT_INSTRUCTIONS.md section 18 and docs/decisions/0003-branching-and-deployment.md. Use main only for production, develop for integration and staging, and feature/*, release/* and hotfix/* for scoped work. Preserve the approved transition and deployment gates.
 - No automatic commits, pushes, merges, destructive actions, paid resources, production changes or deployments without authorization. Never bypass a security control to make a check pass.
 
 ## Credit-efficient development for all remaining phases

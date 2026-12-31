@@ -85,3 +85,41 @@ def test_smoke_profile(name, valid):
         else:
             with pytest.raises(Stop):
                 profile("access", 200)
+
+
+def test_drill_uses_exact_signed_session(key):
+    from scripts.managed_recovery import source_session
+    from scripts.staging_identity import Stop
+
+    subject = str(uuid4())
+    claims = dict(
+        sub=subject,
+        iss=ISSUER,
+        aud="cykord-api",
+        azp=CLIENT,
+        preferred_username="studio-demo",
+        iat=int(time.time()),
+        exp=int(time.time()) + 120,
+    )
+
+    def sign(**changes):
+        return jwt.encode(claims | changes, key, algorithm="RS256", headers={"kid": "trial"})
+
+    with patch("jwt.PyJWKClient.get_signing_key_from_jwt") as lookup:
+        lookup.return_value.key = key.public_key()
+        identity = sign(aud=CLIENT)
+        for sid in ("session-opaque_123", str(uuid4()).upper()):
+            assert source_session(sign(sid=sid), identity, subject) == sid
+        for bad in (
+            sign(),
+            sign(sid=""),
+            sign(sid=42),
+            sign(sid="bad\nvalue"),
+            sign(sid="x", azp="other"),
+            sign(sid="x", sub=str(uuid4())),
+            identity,
+        ):
+            with pytest.raises(Stop):
+                source_session(bad, identity, subject)
+        with pytest.raises(Stop):
+            source_session(sign(sid="abc"), sign(sid="abc"), subject)

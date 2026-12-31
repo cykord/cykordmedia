@@ -13,7 +13,11 @@ CLIENT = "cykord-desktop"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def validate(access: str, identity: str) -> str:
+class LoginRejected(ValueError):
+    """Only fixed, non-sensitive diagnostic labels."""
+
+
+def verified_claims(access: str, identity: str) -> dict[str, object]:
     import jwt
     from botocore.httpsession import get_cert_path
 
@@ -21,14 +25,27 @@ def validate(access: str, identity: str) -> str:
 
     verify = AccessTokens(ISSUER, "cykord-api", OIDC + "certs", ca=get_cert_path(True))
     verified = verify(access)
-    if not verified or verify(identity) is not None:
-        raise ValueError("API token checks failed")
+    if not verified:
+        raise LoginRejected(
+            "Access token validation failed. Check issuer, keys, audience and clock."
+        )
+    if verify(identity) is not None:
+        raise LoginRejected("ID token was accepted as an API bearer.")
     key = verify.keys.get_signing_key_from_jwt(access)
     claims = jwt.decode(access, key.key, algorithms=["RS256"], audience="cykord-api", issuer=ISSUER)
-    if claims.get("azp") != CLIENT or claims.get("preferred_username") != "studio-demo":
-        raise ValueError("Wrong client or account")
-    UUID(verified[1])
-    return verified[1]
+    if claims.get("azp") != CLIENT:
+        raise LoginRejected("Unexpected desktop client.")
+    if claims.get("preferred_username") != "studio-demo":
+        raise LoginRejected("Expected the studio-demo account.")
+    try:
+        UUID(verified[1])
+    except ValueError:
+        raise LoginRejected("Unexpected staging user identifier format.") from None
+    return claims
+
+
+def validate(access: str, identity: str) -> str:
+    return str(verified_claims(access, identity)["sub"])
 
 
 def smoke(access: str, identity: str) -> None:

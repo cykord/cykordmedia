@@ -51,6 +51,7 @@ D6 passed. See [implementation evidence](PROJECT_STATUS.md#phase-01-evidence) fo
 | F10 | F07,F09, approved identity setup | System browser code flow with PKCE, OS credential store and logout. Show current user, reject invalid callback state, clear credentials on logout and deny protected calls after logout. |
 | F11 | F01, extend as F03–F10 land | GitHub Actions with least privileges. Run Ruff, dependency checks, pytest, isolated migrations and contract tests. Smoke desktop on macOS and Windows. Retain passing reports and prove a failing check blocks acceptance. |
 | F12 | F08,F10,F11, authorized staging | Document bootstrap, secrets, migration, backup, rollback and smoke runbook. Deploy only when authorized. Demonstrate real staging login, protected read, failed unauthorized read, R2 isolation and recovery with synthetic data. |
+| F13 | F11, F12 evidence and reviewed foundation SHA | Establish the [permanent GitHub strategy](docs/decisions/0003-branching-and-deployment.md). Protect main and develop, configure separate deployment environments and verify promotion, tagging and rollback without production provisioning. |
 
 Target week 3 for F01–F06 and CI setup. Target week 4 for integration and demonstration. Request access decisions early. A delayed provider or staging approval moves the gate.
 
@@ -60,4 +61,5 @@ Target week 3 for F01–F06 and CI setup. Target week 4 for integration and demo
 - [ ] Record passing positive and negative F07–F10 tests, including redaction and UI responsiveness. Confirm desktop configuration contains no database or privileged R2 credentials.
 - [ ] Link F11 reports with zero failing required checks, review dependency findings and resolve release blockers.
 - [ ] Record F12 staging demonstration with environment, revision, sanitized request IDs, rollback outcome and reviewer. Mocks alone cannot close this gate.
+- [ ] Attach F13 evidence for the develop baseline, both branch rulesets, a blocked then passing PR, environment restrictions, secret isolation, staging branch transition and a non-deploying release, hotfix and rollback rehearsal.
 - [ ] Update status, changelog and decision log. Obtain owner acceptance and separate approval to start Phase 02.
