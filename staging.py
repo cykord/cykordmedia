@@ -41,6 +41,7 @@ def configure() -> None:
     )
     os.environ.update(
         APP_ENV="staging",
+        RATE_LIMIT_SOURCE="digitalocean",
         SECRET_KEY=secrets.token_urlsafe(48),
         DATABASE_URL=url.render_as_string(hide_password=False),
         API_ISSUER=ISSUER,
