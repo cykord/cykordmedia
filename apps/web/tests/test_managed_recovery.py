@@ -153,6 +153,8 @@ def test_distinct_servers_under_one_ca(tmp_path, monkeypatch):
                 )
             )
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            # The probe closes after the handshake. Avoid racing it with TLS 1.3 tickets.
+            ctx.num_tickets = 0
             ctx.load_cert_chain(path)
             assert sock.recv(8) == struct.pack("!II", 8, 80877103)
             sock.sendall(b"S")
