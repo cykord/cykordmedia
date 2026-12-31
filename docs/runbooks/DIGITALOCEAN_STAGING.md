@@ -227,3 +227,32 @@ Build the source archive with `studio-env/bin/python scripts/package_windows_che
 DigitalOcean activated Flask 501b53a on the existing staging API. It retains the four-connection pool, one Gunicorn worker and one instance. The [route limits](LOCAL.md#api-request-limits) reset on restart. Review shared counters before scaling. Use RATE_LIMIT_SOURCE=digitalocean only behind exclusive App Platform ingress that overwrites [DO-Connecting-IP](https://docs.digitalocean.com/support/where-can-i-find-the-client-ip-address-of-a-request-connecting-to-my-app/). Recheck that clients cannot reach a direct listener before changing networking.
 
 For a bounded check, wait for a quiet minute. Use one staging test address and no credentials. Confirm 60 distinct profile denials (401) within a minute and a 429 on request 61 with a matching request ID, no-store and a positive Retry-After. During the wait expect health 200 and a separate network's anonymous profile 401. After Retry-After confirm 401 on the original address. Run `studio-env/bin/python -m scripts.staging_login --smoke` with studio-demo and expect 401 for anonymous and ID token requests, then 200 for the access token. Record only sanitized results.
+
+## Local Flask candidate · 2026-12-31
+
+From the develop worktree root with the web test environment active, run
+
+```sh
+python -m pytest -q apps/web/tests/test_staging_entrypoint.py apps/web/tests/test_rate_limit.py apps/web/tests/test_deploy_staging_api.py
+docker build --platform linux/amd64 -f apps/web/Dockerfile.staging -t cykord-flask-parity:5be1f2c apps/web
+```
+
+Use the component context and matching Dockerfile-specific ignore file together. The 23 pins match the deployed runtime. The staging pool caps at four connections with zero overflow. The factory leaves other profiles unchanged. The renamed staging_api module avoids a desktop module collision.
+
+37 tests passed with a synthetic CA. An isolated container with networking disabled ran the image's Gunicorn command against synthetic settings. The check verified the nine runtime files, UID 10001, health 200, 60 anonymous profile responses of 401, then 429 with Retry-After, a separate simulated client receiving 401 and continued health 200. The build downloaded wheels. Runtime testing used loopback only.
+
+This verifies packaging and configuration. Before switching sources, verify the platform build context and ignore behavior, exact approved commit, private database TLS and grants, real ingress header handling and authenticated Keycloak flow. Existing deployment scripts still target the original branches. Do not repoint them as part of this local test.
+
+## Local Keycloak candidate · 2026-12-31
+
+The Dockerfile, launcher and realm import in deploy/keycloak match the deployed 6c80cb5 files byte for byte. The Docker ignore file limits build inputs. Run from the develop worktree with the web test environment active, Docker running, the pinned Keycloak 26.8.4 base available and local postgres:17 and python:3.13-slim-bookworm images.
+
+```sh
+python -m pytest -q apps/web/tests/test_keycloak_package.py apps/web/tests/test_deploy_staging_auth.py
+docker build --network none --platform linux/amd64 -t cykord-keycloak-parity:5be1f2c deploy/keycloak
+bash scripts/check_keycloak_image.sh
+```
+
+31 tests passed. The rehearsal creates an internal network with no published ports and a disposable PostgreSQL 17 store. A wrong DNS alias caused JDBC hostname verification to fail. The correct alias allowed encrypted sessions with the restricted schema role. Discovery returned the expected HTTPS issuer behind simulated forwarding headers. Missing PKCE produced a challenge error, S256 reached the login form and an unrelated callback was rejected. The user table was empty. The exit trap removes fixture containers and network, retaining the local image.
+
+Before cutover verify the hosted ingress restrictions, existing MFA enrollment, operator scope, disabled bootstrap and complete desktop token exchange. These depend on hosted state. Never replace the existing realm with the empty import. Keep both deployment branches and current source checks intact pending approval.
