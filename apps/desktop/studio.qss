@@ -1,0 +1,12 @@
+QWidget { background: #f6f5f0; color: #192f31; font-size: 15px; }
+#sidebar, #sidebar * { background: #162f32; color: #f6f5f0; border: none; }
+#brand { font-weight: 700; padding: 12px 6px 36px; }
+QListWidget::item { padding: 13px; border-radius: 6px; }
+QListWidget::item:selected { background: #315458; }
+#title { font-size: 30px; font-weight: 600; }
+#section { color: #546565; font-size: 12px; font-weight: 700; }
+#status { font-size: 23px; background: white; padding: 22px; border-radius: 9px; }
+QPushButton { background: #195955; color: white; border-radius: 6px; padding: 12px 18px; }
+QPushButton:hover { background: #11403d; }
+QPushButton:disabled { background: #dfe5e2; color: #526160; }
+QPushButton:focus { border: 2px solid #bc8132; }

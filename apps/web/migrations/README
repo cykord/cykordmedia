@@ -1,0 +1,2 @@
+Use the local commands in docs/runbooks/LOCAL.md. Migrations target only the
+isolated Compose pair. Downgrade is restricted to the disposable test database.

@@ -1,0 +1,30 @@
+name: cykordmedia
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cykord_dev
+      POSTGRES_DB: cykord_dev
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Initialize .env}
+    ports: ["127.0.0.1:${DEV_DB_PORT:-55432}:5432"]
+    volumes: ["dev_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cykord_dev", "-d", "cykord_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  test-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cykord_test
+      POSTGRES_DB: cykord_test
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Initialize .env}
+    ports: ["127.0.0.1:${TEST_DB_PORT:-55433}:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cykord_test", "-d", "cykord_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  dev_data:

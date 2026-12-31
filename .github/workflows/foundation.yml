@@ -1,0 +1,62 @@
+name: Foundation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r apps/web/requirements-dev.txt
+      - name: Audit resolved dependencies
+        run: |
+          python -m pip freeze --all > resolved.txt
+          python -m pip install pip-audit
+          python -m pip_audit --disable-pip --no-deps -r resolved.txt
+      - run: python -m pip check && ruff check . && ruff format --check apps scripts
+      - run: python scripts/init_env.py && docker compose up -d --wait
+      - name: Verify migrations and API
+        run: |
+          set -a
+          source .env
+          set +a
+          PYTEST_ADDOPTS="--junitxml=web.xml" sh scripts/check_db.sh
+      - name: Verify isolated database recovery
+        run: bash scripts/recovery_drill.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-tests
+          path: web.xml
+  desktop:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r apps/desktop/requirements-dev.txt
+      - name: Audit resolved dependencies
+        run: |
+          python -m pip freeze --all > resolved.txt
+          python -m pip install pip-audit
+          python -m pip_audit --disable-pip --no-deps -r resolved.txt
+      - run: python -m pip check
+      - run: python -m pytest apps/desktop/tests --junitxml=desktop.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-${{ matrix.os }}
+          path: desktop.xml
