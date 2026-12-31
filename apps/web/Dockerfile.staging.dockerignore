@@ -1,0 +1,12 @@
+**
+!requirements-staging.txt
+!wsgi.py
+!staging_api.py
+!app/
+app/**
+!app/__init__.py
+!app/config.py
+!app/providers.py
+!app/identity.py
+!app/rate_limit.py
+!app/storage.py

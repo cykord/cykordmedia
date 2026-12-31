@@ -1,5 +1,9 @@
 # Phase 01 · Local foundation · 2026-12-30
 
+**F13 · Keycloak local candidate · 2026-12-31.** Both component packages passed local checks in the develop worktree. Keycloak passed 31 focused tests and isolated PostgreSQL TLS and PKCE checks. Next review both packages for protected PR and CI. Hosted verification and deployment approval remain open.
+
+**F13 · Local Flask candidate · 2026-12-31.** Prepared in the develop worktree at 5be1f2c. 37 focused tests and an isolated Linux amd64 Gunicorn smoke check passed. Hosted parity and approved cutover remain open. Next prepare Keycloak locally.
+
 **Project Status and Project Plan approved.** On 2026-12-29 the owner confirmed review and approval of both documents. The release scope and backlog are the planning baseline. The owner explicitly authorized Phase 01 and approved the initial local identity and audit migration. Phase 01 remains open. The owner authorized a separate feature branch and push for GitHub Actions. Separate staging approvals are recorded below. No merge or production deployment is authorized.
 
 ## Phase 01 scope update · 2026-12-31

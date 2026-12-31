@@ -29,8 +29,10 @@ def create_app(env: Mapping[str, str] | None = None) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
         MAX_CONTENT_LENGTH=1024 * 1024,
     )
+    # Keep the single staging worker within the shared PostgreSQL budget.
+    pool = {"pool_size": 4, "max_overflow": 0} if settings.get("APP_ENV") == "staging" else {}
     app.extensions["engine"] = create_engine(
-        database_url(settings), pool_pre_ping=True, hide_parameters=True
+        database_url(settings), pool_pre_ping=True, hide_parameters=True, **pool
     )
 
     @app.before_request

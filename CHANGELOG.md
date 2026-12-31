@@ -2,6 +2,10 @@
 
 ## Unreleased · 2026-12-31
 
+- Prepared an isolated Keycloak staging build, realm checks and repeatable PostgreSQL TLS and desktop authorization rehearsal in the develop worktree.
+
+- Prepared the local Flask staging package with pinned wheels, an allowlisted image context, staging-only connection limits and synthetic binding tests. No hosted changes.
+
 - Prepared the Phase 01 candidate refresh with recovery tests and the updated staging login checks. Retained isolated profile trials and private deployment settings.
 
 - Recorded the Phase 01 candidate gaps before creating develop.
