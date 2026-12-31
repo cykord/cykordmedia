@@ -1,0 +1,57 @@
+name: Flask staging source approval
+on:
+  push:
+    branches: [develop]
+    paths: [.github/workflows/flask-staging-approval.yml]
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: flask-staging-source-approval
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'cykord/cykordmedia' && github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps: &verify
+      - name: Check tested source and current Foundation run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api() { gh api "repos/cykord/cykordmedia/$1"; }
+          current() {
+            api branches/develop | jq -e --arg sha "$GITHUB_SHA" '.protected and .commit.sha == $sha' >/dev/null
+          }
+          current
+          api "git/trees/$GITHUB_SHA?recursive=1" | jq -e '
+            .truncated == false and
+            any(.tree[]; .path == "apps/web" and .type == "tree" and .sha == "3dbf511ff60b55ba309ab182b719231a0848682a") and
+            any(.tree[]; .path == ".github/workflows/foundation.yml" and .sha == "772ceb46bf4b349115cb49b45934cc9c84205477")
+          ' >/dev/null
+          for attempt in {1..35}; do
+            run=$(api "actions/workflows/foundation.yml/runs?branch=develop&event=push&head_sha=$GITHUB_SHA" |
+              jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .event == "push" and .head_branch == "develop")] | max_by(.id)')
+            if [[ $(jq -r .status <<<"$run") == completed ]]; then
+              jq -e '.conclusion == "success"' <<<"$run" >/dev/null
+              id=$(jq -er '.id | numbers' <<<"$run")
+              api "actions/runs/$id/jobs" | jq -e '
+                .total_count == 3 and
+                ([.jobs[].name] | sort) == ["desktop (macos-latest)", "desktop (windows-latest)", "web"] and
+                all(.jobs[]; .conclusion == "success")
+              ' >/dev/null
+              current
+              echo "Verified develop $GITHUB_SHA against Foundation run $id. No cloud changes."
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+  approval:
+    needs: verify
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps: *verify
