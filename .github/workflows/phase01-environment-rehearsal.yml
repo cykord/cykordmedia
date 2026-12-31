@@ -1,0 +1,23 @@
+name: Phase 01 environment denial rehearsal
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened]
+permissions: {}
+jobs:
+  denied:
+    if: github.head_ref == 'feature/phase01-environment-rehearsal' && github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [staging, production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    environment:
+      name: ${{ matrix.target }}
+      deployment: false
+    steps:
+      - name: Fail closed if a pull request reaches the runner
+        run: |
+          echo "::error::Unexpected access to the protected environment. Placeholder only."
+          exit 1
