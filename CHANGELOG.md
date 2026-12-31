@@ -2,6 +2,8 @@
 
 ## Unreleased · 2026-12-31
 
+- Store longer ASCII access tokens in one Windows Credential Manager entry. Preserve short credentials and the macOS Keychain path. The Windows staging retest passed.
+
 - Prepared an isolated Keycloak staging build, realm checks and repeatable PostgreSQL TLS and desktop authorization rehearsal in the develop worktree.
 
 - Prepared the local Flask staging package with pinned wheels, an allowlisted image context, staging-only connection limits and synthetic binding tests. No hosted changes.

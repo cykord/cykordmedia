@@ -1,5 +1,7 @@
 # Phase 01 · Local foundation · 2026-12-30
 
+**F10 · Windows credential storage.** The original Windows staging check reached the profile but failed to save the token with error 1783. The owner’s v2 console output confirms native save, restoration in another process, sign-out, removal and anonymous HTTP 401 on reopen. See the [Phase 01 review](docs/PHASE_01_REVIEW.md).
+
 **F13 · Keycloak local candidate · 2026-12-31.** Both component packages passed local checks in the develop worktree. Keycloak passed 31 focused tests and isolated PostgreSQL TLS and PKCE checks. Next review both packages for protected PR and CI. Hosted verification and deployment approval remain open.
 
 **F13 · Local Flask candidate · 2026-12-31.** Prepared in the develop worktree at 5be1f2c. 37 focused tests and an isolated Linux amd64 Gunicorn smoke check passed. Hosted parity and approved cutover remain open. Next prepare Keycloak locally.

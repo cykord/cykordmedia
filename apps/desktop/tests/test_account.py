@@ -118,3 +118,37 @@ def test_invalid_restore_forgets_credentials(monkeypatch, status):
     with pytest.raises(account.AccessDenied):
         session.run("restore", Event())
     vault.delete_password.assert_called_once_with(session.service, "access")
+
+
+@pytest.mark.parametrize("size", [1, 1280, 1281, 1450, 1490, 1491, 2542])
+def test_windows_token_roundtrip(size):
+    store = Mock()
+    token = secrets.token_urlsafe(size)[:size]
+    account.WindowsTokenVault(store).set_password("trial", "access", token)
+    service, user, value = store.set_password.call_args.args
+    assert (service, user) == ("trial", "access")
+    blob = value.encode("utf-16-le")
+    assert len(blob) <= 2560 and "\0" not in value
+    store.get_password.return_value = blob.decode("utf-16-le")
+    reopened = account.WindowsTokenVault(store)
+    assert reopened.get_password("trial", "access") == token
+    reopened.delete_password("trial", "access")
+    store.delete_password.assert_called_once_with("trial", "access")
+
+
+@pytest.mark.parametrize("token", ["x" * 2543, "x\0", "x\n", "é", ""])
+def test_windows_reject_before_write(token):
+    store = Mock()
+    with pytest.raises(ValueError):
+        account.WindowsTokenVault(store).set_password("trial", "access", token)
+    store.set_password.assert_not_called()
+
+
+def test_windows_legacy_and_damaged_entry():
+    store = Mock()
+    vault = account.WindowsTokenVault(store)
+    store.get_password.side_effect = [None, "legacy.jwt.token", "CM1:1490:short"]
+    assert vault.get_password("trial", "access") is None
+    assert vault.get_password("trial", "access") == "legacy.jwt.token"
+    with pytest.raises(ValueError):
+        vault.get_password("trial", "access")

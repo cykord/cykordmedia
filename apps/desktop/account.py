@@ -48,7 +48,49 @@ class Provider:
         return cls(*values)
 
 
-def native_vault() -> KeyringBackend:
+class WindowsTokenVault:
+    """Fit ASCII bearer tokens in one 2560-byte Windows credential.
+
+    Keyring serializes strings as UTF-16LE. Each pair of printable ASCII
+    bytes forms one non-null, non-surrogate code unit. Windows supplies
+    credential protection. This reversible packing only changes the size.
+    """
+
+    def __init__(self, backend: KeyringBackend) -> None:
+        self.backend = backend
+
+    @staticmethod
+    def _encode(token: str) -> str:
+        if (
+            not (1 <= len(token) <= 2542 and token.isascii() and token.isprintable())
+            or " " in token
+        ):
+            raise ValueError("Unsupported Windows token size or format")
+        if len(token) <= 1280 and not token.startswith("CM1:"):
+            return token
+        raw = token.encode("ascii") + b" " * (len(token) % 2)
+        return f"CM1:{len(token):04d}:" + raw.decode("utf-16-le")
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        self.backend.set_password(service, username, self._encode(password))
+
+    def get_password(self, service: str, username: str) -> str | None:
+        value = self.backend.get_password(service, username)
+        if value is None or not value.startswith("CM1:"):
+            return value
+        raw = value[9:].encode("utf-16-le", errors="surrogatepass").removesuffix(b" ")
+        if not raw.isascii() or not raw:
+            raise ValueError("Invalid Windows credential")
+        token = raw.decode("ascii")
+        if self._encode(token) != value:
+            raise ValueError("Invalid Windows credential")
+        return token
+
+    def delete_password(self, service: str, username: str) -> None:
+        self.backend.delete_password(service, username)
+
+
+def native_vault() -> KeyringBackend | WindowsTokenVault:
     if sys.platform == "darwin":
         from keyring.backends.macOS import Keyring
 
@@ -56,7 +98,7 @@ def native_vault() -> KeyringBackend:
     if sys.platform == "win32":
         from keyring.backends.Windows import WinVaultKeyring
 
-        return WinVaultKeyring()
+        return WindowsTokenVault(WinVaultKeyring())
     raise RuntimeError("Native credential store unavailable")
 
 
@@ -139,7 +181,9 @@ class AccessDenied(PermissionError):
 
 
 class Account:
-    def __init__(self, origin: str, provider: Provider, vault: KeyringBackend) -> None:
+    def __init__(
+        self, origin: str, provider: Provider, vault: KeyringBackend | WindowsTokenVault
+    ) -> None:
         self.origin = origin
         self.provider = provider
         self.vault = vault
